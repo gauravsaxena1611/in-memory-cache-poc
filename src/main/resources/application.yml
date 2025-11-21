@@ -1,0 +1,120 @@
+spring:
+  application:
+    name: cachepoc
+
+  # Data Source Configuration for H2
+  datasource:
+    url: jdbc:h2:./cachepoc-db;MODE=MySQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 20000
+      idle-timeout: 300000
+      max-lifetime: 1200000
+
+  # JPA/Hibernate Configuration
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create
+    show-sql: false
+    defer-datasource-initialization: true
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          batch_size: 20
+          fetch_size: 100
+        order_inserts: true
+        order_updates: true
+        # H2-specific settings
+        type:
+          descriptor:
+            sql:
+              basic:
+                TypeFactory:
+                  use_jdbc_metadata_defaults: false
+        dialect:
+          storage_engine: org.hibernate.dialect.H2Dialect
+
+  # H2 Console (optional, for debugging)
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  # Async Configuration
+  task:
+    execution:
+      thread-name-prefix: cache-async-
+      pool:
+        core-size: 2
+        max-size: 5
+        queue-capacity: 100
+    scheduling:
+      thread-name-prefix: cache-scheduler-
+      pool:
+        size: 2
+
+# Logging Configuration
+logging:
+  level:
+    root: INFO
+    com.example.cachepoc: INFO
+    org.springframework.web: WARN
+    org.springframework.boot: WARN
+    org.hibernate: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+# Database Population Configuration
+db:
+  populate:
+    enabled: true
+    count: 50000                # Total records to insert at startup (50,000 for demo)
+    batch-size: 10000           # Records per batch for memory efficiency (10,000 for demo)
+    log-progress-every: 10000   # Log progress every N records (10,000 for demo)
+  h2:
+    file-path: "./cachepoc-db"
+
+# Cache Configuration
+cache:
+  batch:
+    size: 10000  # Used for cache loading batches
+  refresh:
+    enabled: true
+    schedule-cron: "0 */30 * * * *"  # Run every 30 minutes (default)
+    fixed-rate-ms: 1800000           # Alternative: run every 30 minutes in milliseconds (disabled if cron is used)
+    log-progress-every: 10000        # Log progress every N items during secondary load (10,000 for demo)
+  swap:
+    auto: false  # If true, automatically swap when secondary is ready. If false, manual only.
+  populate-on-startup: false  # If true, populate primary cache from DB at startup
+
+# Server Configuration
+server:
+  port: 8080
+  servlet:
+    context-path: /
+
+# Actuator Configuration (optional monitoring endpoints)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+# SpringDoc OpenAPI (Swagger) Configuration
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    show-common-extensions: true
+  api-docs:
+    path: /v3/api-docs
+  show-actuator: true
